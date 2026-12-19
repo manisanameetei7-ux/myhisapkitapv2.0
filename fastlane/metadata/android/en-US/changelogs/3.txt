@@ -1,1 +1,0 @@
-Added Fastlane app metadata for F-Droid.

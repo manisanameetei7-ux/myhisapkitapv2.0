@@ -25,8 +25,8 @@ invoices, and daily reports from one app.
 
 ## Requirements
 
-- Flutter 3.41.9 or newer
-- Dart 3.11.5 or newer
+- Flutter 3.50.3 or newer (the lockfile requires at least 3.44.0)
+- Dart 3.12 or newer
 - Android SDK for Android builds
 
 ## Build
@@ -57,16 +57,18 @@ flutter build web --release
 
 ## F-Droid
 
-This project is intended to be publishable on F-Droid. F-Droid builds apps from
-public source code, so the source repository must include the full Flutter
-project, the license, and release tags.
+The Android app is the Flutter project (`lib/`, `android/`). The Vite/React
+files (`src/`, `server.ts`) are a separate web prototype that is not shipped in
+the APK.
 
-Before submitting to F-Droid:
+- `metadata/hisapkitap.com.yml` is the build recipe to submit to
+  [fdroiddata](https://gitlab.com/fdroid/fdroiddata).
+- `fastlane/metadata/android/` holds the store listing, icon, screenshots, and
+  per-versionCode changelogs (for example `changelogs/34.txt`).
 
-- Push this source code to a public Git repository.
-- Ensure all bundled and referenced assets are freely licensed.
-- Tag a release matching the app version, for example `v1.0.0`.
-- Submit metadata to the F-Droid Data repository.
+To release a new version, bump `version:` in `pubspec.yaml` (for example
+`2.0.2+35`), add `fastlane/metadata/android/en-US/changelogs/35.txt`, commit,
+and push a matching tag (`v2.0.2`). F-Droid detects new tags automatically.
 
 ## License
 

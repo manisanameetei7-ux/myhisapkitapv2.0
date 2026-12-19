@@ -42,6 +42,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // F-Droid rejects the encrypted Google Play dependency-metadata block AGP adds to APKs.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
