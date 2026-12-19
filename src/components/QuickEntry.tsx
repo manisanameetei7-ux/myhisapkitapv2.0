@@ -76,17 +76,19 @@ export const QuickEntry: React.FC<QuickEntryProps> = ({
   const totalSaleAmount = basket.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
   const totalCostAmount = basket.reduce((sum, line) => sum + line.quantity * line.buyPriceAtSale, 0);
 
-  // Overall GST estimation (weighted or standard)
-  const gstRateAvg = isGstApplied
+  // GST is tax-inclusive per line, so extract it line by line using each product's own rate
+  const gstAmount = isGstApplied
     ? basket.reduce((acc, line) => {
-        const p = products.find((prod) => prod.id === line.productId);
-        return acc + (p?.gstRate || 0);
-      }, 0) / (basket.length || 1)
+        const rate = products.find((prod) => prod.id === line.productId)?.gstRate || 0;
+        const lineTotal = line.quantity * line.unitPrice;
+        return acc + (lineTotal * rate) / (100 + rate);
+      }, 0)
     : 0;
 
-  const gstAmount = isGstApplied && totalSaleAmount > 0
-    ? (totalSaleAmount * gstRateAvg) / (100 + gstRateAvg)
-    : 0;
+  const gstRateAvg =
+    gstAmount > 0 && totalSaleAmount > gstAmount
+      ? Number(((gstAmount / (totalSaleAmount - gstAmount)) * 100).toFixed(2))
+      : 0;
 
   const currentPaid = paidAmount === '' ? totalSaleAmount : Number(paidAmount);
   const dueBalance = Math.max(0, totalSaleAmount - currentPaid);
@@ -214,13 +216,27 @@ export const QuickEntry: React.FC<QuickEntryProps> = ({
       return;
     }
 
-    // Stock check
+    // Stock check (aggregate quantities when the same product appears on multiple lines)
+    const requestedByProduct = new Map<string, number>();
     for (const line of basket) {
-      const p = products.find((prod) => prod.id === line.productId);
-      if (p && line.quantity > p.stock) {
-        setErrorMessage(`Not enough stock for "${p.name}". Available: ${p.stock}, Requested: ${line.quantity}`);
+      requestedByProduct.set(line.productId, (requestedByProduct.get(line.productId) || 0) + line.quantity);
+    }
+    for (const [productId, requested] of requestedByProduct) {
+      const p = products.find((prod) => prod.id === productId);
+      if (!p) {
+        setErrorMessage('One of the selected products no longer exists. Please re-select it.');
         return;
       }
+      if (requested > p.stock) {
+        setErrorMessage(`Not enough stock for "${p.name}". Available: ${p.stock}, Requested: ${requested}`);
+        return;
+      }
+    }
+
+    // A due balance must be tied to a customer, otherwise the unpaid amount is lost
+    if (dueBalance > 0 && !selectedCustomer) {
+      setErrorMessage('Select a customer to record the due (Udhar) balance, or collect the full amount.');
+      return;
     }
 
     const firstLine = basket[0];

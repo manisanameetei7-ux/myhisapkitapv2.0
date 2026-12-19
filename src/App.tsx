@@ -118,11 +118,12 @@ export const App: React.FC = () => {
   };
 
   // Computed Financials
-  const today = new Date();
+  const todayKey = new Date().toDateString();
 
   const todayEntries = useMemo(() => {
+    const today = new Date();
     return entries.filter((e) => isSameDay(e.createdAt, today));
-  }, [entries]);
+  }, [entries, todayKey]);
 
   const todayIncome = useMemo(() => {
     return todayEntries
@@ -569,8 +570,8 @@ export const App: React.FC = () => {
         }}
         lang={lang}
         entry={invoiceEntry}
-        storeName={DEFAULT_STORE_INFO.name}
-        storePhone={DEFAULT_STORE_INFO.supportPhone}
+        storeName={currentUser?.storeName || DEFAULT_STORE_INFO.name}
+        storePhone={currentUser?.phone || DEFAULT_STORE_INFO.supportPhone}
         storeAddress={DEFAULT_STORE_INFO.address}
       />
 
